@@ -1,13 +1,80 @@
+
 (() => {
   const cfg = window.PORTAL_CONFIG || {};
   const loginPanel = document.getElementById("login-panel");
   const dashboard = document.getElementById("dashboard");
   const status = document.getElementById("login-status");
+  const roster = document.getElementById("staff-roster");
 
   const supabase = window.supabase.createClient(
     cfg.supabaseUrl,
     cfg.supabaseAnonKey
   );
+
+  const rankOrder = [
+    "Owner",
+    "Server Operations",
+    "Head Admin",
+    "Senior Admin",
+    "Admin",
+    "New Admin",
+    "Senior Mod",
+    "Mod",
+    "New Mod",
+    "Member"
+  ];
+
+  async function loadRoster() {
+    roster.textContent = "Loading staff roster...";
+
+    const { data, error } = await supabase
+      .from("staff_profiles")
+      .select("username, display_name, rank, quota");
+
+    if (error) {
+      roster.textContent = "Could not load staff roster.";
+      console.error("Roster error:", error);
+      return;
+    }
+
+    roster.replaceChildren();
+
+    if (!data || data.length === 0) {
+      roster.textContent = "No staff profiles found.";
+      return;
+    }
+
+    data.sort((a, b) =>
+      rankOrder.indexOf(a.rank) - rankOrder.indexOf(b.rank)
+    );
+
+    data.forEach(member => {
+      const card = document.createElement("article");
+      card.className = "panel";
+
+      const name = document.createElement("h4");
+      name.textContent = member.display_name;
+
+      const username = document.createElement("p");
+      username.textContent = `@${member.username}`;
+
+      const rank = document.createElement("p");
+      rank.textContent = `Rank: ${member.rank}`;
+
+      const quota = document.createElement("p");
+      const quotaData = member.quota || {};
+      const quotaEntries = Object.entries(quotaData);
+
+      quota.textContent = quotaEntries.length
+        ? "Quota: " + quotaEntries
+            .map(([key, value]) => `${key}: ${value}`)
+            .join(" • ")
+        : "Quota: Not configured";
+
+      card.append(name, username, rank, quota);
+      roster.appendChild(card);
+    });
+  }
 
   async function showDashboard(user) {
     const { data: profile, error } = await supabase
@@ -27,8 +94,10 @@
     document.querySelector("#dashboard h2").textContent =
       `Welcome, ${profile.display_name}`;
 
-    document.querySelector("#dashboard .muted").textContent =
+    document.getElementById("staff-identity").textContent =
       `Signed in as ${profile.username} • ${profile.rank}`;
+
+    await loadRoster();
   }
 
   document.getElementById("login-button").addEventListener("click", async () => {
