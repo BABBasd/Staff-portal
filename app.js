@@ -1,34 +1,80 @@
 (() => {
   const cfg = window.PORTAL_CONFIG || {};
-  const status = document.getElementById("login-status");
   const loginPanel = document.getElementById("login-panel");
   const dashboard = document.getElementById("dashboard");
-  let supabase = null;
+  const status = document.getElementById("login-status");
 
-  if (window.supabase && cfg.supabaseUrl && cfg.supabaseAnonKey &&
-      !cfg.supabaseUrl.includes("YOUR_PROJECT_REF") &&
-      !cfg.supabaseAnonKey.includes("YOUR_SUPABASE_ANON_KEY")) {
-    supabase = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+  const supabase = window.supabase.createClient(
+    cfg.supabaseUrl,
+    cfg.supabaseAnonKey
+  );
+
+  async function showDashboard(user) {
+    const { data: profile, error } = await supabase
+      .from("staff_profiles")
+      .select("username, display_name, rank")
+      .eq("id", user.id)
+      .single();
+
+    if (error || !profile) {
+      status.textContent = "Could not load your staff profile.";
+      return;
+    }
+
+    dashboard.hidden = false;
+    loginPanel.hidden = true;
+
+    document.querySelector("#dashboard h2").textContent =
+      `Welcome, ${profile.display_name}`;
+
+    document.querySelector("#dashboard .muted").textContent =
+      `Signed in as ${profile.username} • ${profile.rank}`;
   }
 
   document.getElementById("login-button").addEventListener("click", async () => {
     const username = document.getElementById("username").value.trim();
     const password = document.getElementById("password").value;
+
     if (!username || !password) {
       status.textContent = "Enter your username and password.";
       return;
     }
-    if (!supabase) {
-      status.textContent = "Setup needed: configure Supabase in config.js first.";
+
+    status.textContent = "Signing in...";
+
+    const { data, error } = await supabase.functions.invoke(
+      "login-with-username",
+      { body: { username, password } }
+    );
+
+    if (error || !data?.session) {
+      status.textContent =
+        data?.error || "Sign-in failed. Please try again.";
       return;
     }
-    status.textContent = "Login endpoint setup is required before sign-in is available.";
+
+    const { error: sessionError } = await supabase.auth.setSession({
+      access_token: data.session.access_token,
+      refresh_token: data.session.refresh_token
+    });
+
+    if (sessionError) {
+      status.textContent = "Could not establish your session.";
+      return;
+    }
+
+    status.textContent = "";
+    await showDashboard(data.user);
   });
 
   document.getElementById("logout-button").addEventListener("click", async () => {
-    if (supabase) await supabase.auth.signOut();
+    await supabase.auth.signOut();
     dashboard.hidden = true;
     loginPanel.hidden = false;
     status.textContent = "Signed out.";
+  });
+
+  supabase.auth.getSession().then(({ data }) => {
+    if (data.session) showDashboard(data.session.user);
   });
 })();
