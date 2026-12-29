@@ -1,7 +1,6 @@
 
 (() => {
   const cfg = window.PORTAL_CONFIG || {};
-
   const loginPanel = document.getElementById("login-panel");
   const dashboard = document.getElementById("dashboard");
   const status = document.getElementById("login-status");
@@ -13,24 +12,14 @@
   );
 
   const rankOrder = [
-    "Owner",
-    "Server Operations",
-    "Head Admin",
-    "Senior Admin",
-    "Admin",
-    "New Admin",
-    "Senior Mod",
-    "Mod",
-    "New Mod",
-    "Member"
+    "Owner", "Server Operations", "Head Admin",
+    "Senior Admin", "Admin", "New Admin",
+    "Senior Mod", "Mod", "New Mod", "Member"
   ];
 
   const adminRanks = [
-    "Owner",
-    "Server Operations",
-    "Head Admin",
-    "Senior Admin",
-    "Admin"
+    "Owner", "Server Operations", "Head Admin",
+    "Senior Admin", "Admin"
   ];
 
   let currentProfile = null;
@@ -49,12 +38,18 @@
   const gameNightStatus =
     document.getElementById("game-night-status");
 
+  const historySection =
+    document.getElementById("game-night-history");
+  const historyList =
+    document.getElementById("game-night-history-list");
+  const historyStatus =
+    document.getElementById("game-night-history-status");
+
   function todayLocal() {
     const now = new Date();
-    const offset = now.getTimezoneOffset();
-    return new Date(now.getTime() - offset * 60000)
-      .toISOString()
-      .slice(0, 10);
+    return new Date(
+      now.getTime() - now.getTimezoneOffset() * 60000
+    ).toISOString().slice(0, 10);
   }
 
   function formatQuota(quotaData, completedCount) {
@@ -166,19 +161,143 @@
 
       const quota = document.createElement("p");
 
-      if (counts === null) {
-        quota.textContent =
-          "Game-night totals temporarily unavailable.";
-      } else {
-        quota.textContent = formatQuota(
-          member.quota,
-          counts[member.id] || 0
-        );
-      }
+      quota.textContent = counts === null
+        ? "Game-night totals temporarily unavailable."
+        : formatQuota(
+            member.quota,
+            counts[member.id] || 0
+          );
 
       card.append(name, username, rank, quota);
       roster.appendChild(card);
     });
+  }
+
+  async function loadGameNightHistory() {
+    if (!historyList || !currentProfile ||
+        !adminRanks.includes(currentProfile.rank)) {
+      return;
+    }
+
+    historyList.textContent = "Loading history...";
+
+    const { data, error } = await supabase
+      .from("game_night_events")
+      .select(
+        "id, event_name, event_date, host_id, recorded_by, voided_at, void_reason"
+      )
+      .order("event_date", { ascending: false });
+
+    if (error) {
+      historyList.textContent =
+        "Could not load game-night history.";
+      console.error("History error:", error);
+      return;
+    }
+
+    historyList.replaceChildren();
+
+    if (!data || data.length === 0) {
+      historyList.textContent = "No game nights recorded yet.";
+      return;
+    }
+
+    const names = {};
+
+    staffMembers.forEach(member => {
+      names[member.id] =
+        member.display_name || member.username;
+    });
+
+    data.forEach(event => {
+      const card = document.createElement("article");
+      card.className = "panel";
+
+      const title = document.createElement("h4");
+      title.textContent = event.event_name;
+
+      const date = document.createElement("p");
+      date.textContent = `Date: ${event.event_date}`;
+
+      const host = document.createElement("p");
+      host.textContent =
+        `Host: ${names[event.host_id] || "Unknown staff"}`;
+
+      const recorder = document.createElement("p");
+      recorder.textContent =
+        `Recorded by: ${names[event.recorded_by] || "Unknown staff"}`;
+
+      const state = document.createElement("p");
+
+      if (event.voided_at) {
+        state.textContent =
+          `Voided. Reason: ${event.void_reason || "Not provided"}`;
+      } else {
+        state.textContent = "Status: Active";
+      }
+
+      card.append(title, date, host, recorder, state);
+
+      if (!event.voided_at) {
+        const voidButton = document.createElement("button");
+        voidButton.type = "button";
+        voidButton.textContent = "Correct / Void Event";
+        voidButton.className = "secondary";
+
+        voidButton.addEventListener("click", async () => {
+          const reason = window.prompt(
+            "Enter the reason for correcting this event:"
+          );
+
+          if (reason === null) return;
+
+          if (reason.trim().length < 3) {
+            window.alert("Please enter a reason of at least 3 characters.");
+            return;
+          }
+
+          const confirmed = window.confirm(
+            "Void this event? It will no longer count toward the monthly quota."
+          );
+
+          if (!confirmed) return;
+
+          voidButton.disabled = true;
+          historyStatus.textContent = "Processing correction...";
+
+          const { error: voidError } = await supabase.rpc(
+            "void_game_night_event",
+            {
+              p_event_id: event.id,
+              p_reason: reason.trim()
+            }
+          );
+
+          if (voidError) {
+            console.error("Correction error:", voidError);
+            historyStatus.textContent =
+              "Could not correct the event. Check permissions.";
+            voidButton.disabled = false;
+            return;
+          }
+
+          historyStatus.textContent =
+            "Event voided. Monthly totals updated.";
+
+          await loadRoster();
+          await loadGameNightHistory();
+        });
+
+        card.appendChild(voidButton);
+      }
+
+      historyList.appendChild(card);
+    });
+  }
+
+  async function refreshPortal() {
+    await loadRoster();
+    await loadGameNightHistory();
   }
 
   async function showDashboard(user) {
@@ -205,16 +324,21 @@
     document.getElementById("staff-identity").textContent =
       `Signed in as ${profile.username} • ${profile.rank}`;
 
+    const isAdmin = adminRanks.includes(profile.rank);
+
     if (gameNightSection) {
-      gameNightSection.hidden =
-        !adminRanks.includes(profile.rank);
+      gameNightSection.hidden = !isAdmin;
+    }
+
+    if (historySection) {
+      historySection.hidden = !isAdmin;
     }
 
     if (gameNightDate) {
       gameNightDate.value = todayLocal();
     }
 
-    await loadRoster();
+    await refreshPortal();
   }
 
   if (gameNightForm) {
@@ -262,7 +386,7 @@
       gameNightForm.reset();
       gameNightDate.value = todayLocal();
 
-      await loadRoster();
+      await refreshPortal();
     });
   }
 
