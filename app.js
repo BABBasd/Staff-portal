@@ -1,6 +1,7 @@
 
 (() => {
   const cfg = window.PORTAL_CONFIG || {};
+
   const loginPanel = document.getElementById("login-panel");
   const dashboard = document.getElementById("dashboard");
   const status = document.getElementById("login-status");
@@ -24,12 +25,6 @@
     "Member"
   ];
 
-  function makeParagraph(text) {
-    const p = document.createElement("p");
-    p.textContent = text;
-    return p;
-  }
-
   function formatQuota(quotaData) {
     const quota = quotaData || {};
 
@@ -37,8 +32,8 @@
       return "Game night quota: Exempt";
     }
 
-    const target = Number(quota.monthly_target) || 0;
-    const completed = Number(quota.completed) || 0;
+    const target = Number(quota.monthly_target || 0);
+    const completed = Number(quota.completed || 0);
 
     if (target <= 0) {
       return "Game night quota: Not assigned";
@@ -73,8 +68,8 @@
       const aRank = rankOrder.indexOf(a.rank);
       const bRank = rankOrder.indexOf(b.rank);
 
-      return (aRank < 0 ? 999 : aRank) -
-             (bRank < 0 ? 999 : bRank);
+      return (aRank === -1 ? 999 : aRank) -
+             (bRank === -1 ? 999 : bRank);
     });
 
     data.forEach(member => {
@@ -82,11 +77,16 @@
       card.className = "panel";
 
       const name = document.createElement("h4");
-      name.textContent = member.display_name || "Unnamed Staff";
+      name.textContent = member.display_name || "Unnamed staff";
 
-      const username = makeParagraph(`@${member.username}`);
-      const rank = makeParagraph(`Rank: ${member.rank}`);
-      const quota = makeParagraph(formatQuota(member.quota));
+      const username = document.createElement("p");
+      username.textContent = `@${member.username}`;
+
+      const rank = document.createElement("p");
+      rank.textContent = `Rank: ${member.rank}`;
+
+      const quota = document.createElement("p");
+      quota.textContent = formatQuota(member.quota);
 
       card.append(name, username, rank, quota);
       roster.appendChild(card);
@@ -102,6 +102,7 @@
 
     if (error || !profile) {
       status.textContent = "Could not load your staff profile.";
+      console.error("Profile error:", error);
       return;
     }
 
@@ -155,12 +156,16 @@
 
   document.getElementById("logout-button").addEventListener("click", async () => {
     await supabase.auth.signOut();
+
     dashboard.hidden = true;
     loginPanel.hidden = false;
     status.textContent = "Signed out.";
   });
 
   supabase.auth.getSession().then(({ data }) => {
-    if (data.session) showDashboard(data.session.user);
+    if (data.session) {
+      showDashboard(data.session.user);
+    }
   });
 })();
+
