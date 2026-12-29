@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="en">
 <head>
@@ -8,7 +7,7 @@
   <link rel="stylesheet" href="styles.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script defer src="app.js?v=6"></script>
+  <script defer src="app.js"></script>
 </head>
 <body>
   <main class="shell">
@@ -17,71 +16,18 @@
       <h1>Operations Portal</h1>
       <p class="muted">Roster, quotas, and current staff actions.</p>
     </header>
-
     <section class="panel" id="login-panel">
       <h2>Sign in</h2>
-      <label>Username
-        <input id="username" autocomplete="username">
-      </label>
-      <label>Password
-        <input id="password" type="password" autocomplete="current-password">
-      </label>
+      <label>Username<input id="username" autocomplete="username"></label>
+      <label>Password<input id="password" type="password" autocomplete="current-password"></label>
       <button id="login-button">Sign in</button>
       <p id="login-status" class="muted" role="status"></p>
     </section>
-
     <section class="panel" id="dashboard" hidden>
-      <div class="topline">
-        <h2>Staff overview</h2>
-        <button id="logout-button" class="secondary">Sign out</button>
-      </div>
-
-      <p class="muted" id="staff-identity"></p>
-
-      <h3>Staff roster</h3>
-      <div id="staff-roster">
-        <p class="muted">Loading staff roster...</p>
-      </div>
- <section class="panel" id="game-night-management" hidden>
-  <h3>Game Night Management</h3>
-
-  <form id="game-night-form">
-    <label>
-      Event name
-      <input id="game-night-name" required
-        placeholder="Enter event name">
-    </label>
-
-    <label>
-      Host
-      <select id="game-night-host" required>
-        <option value="">Select a host</option>
-      </select>
-    </label>
-
-    <label>
-      Event date
-      <input id="game-night-date" type="date" required>
-    </label>
-
-    <button type="submit">Record Game Night</button>
-    <p id="game-night-status" class="muted" role="status"></p>
-  </form>
-</section>
-      <section class="panel" id="game-night-history" hidden>
-  <h3>Game Night History</h3>
-
-  <div id="game-night-history-list">
-    <p class="muted">Loading history...</p>
-  </div>
-
-  <p id="game-night-history-status"
-     class="muted" role="status"></p>
-</section>
+      <div class="topline"><h2>Staff overview</h2><button id="logout-button" class="secondary">Sign out</button></div>
+      <p class="muted">Starter preview. Connect and secure the database before using real records.</p>
       <h3>Current punishments</h3>
-      <div id="punishments">
-        <p class="muted">No records loaded.</p>
-      </div>
+      <div id="punishments"><p class="muted">No records loaded.</p></div>
     </section>
   </main>
 </body>
