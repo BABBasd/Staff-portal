@@ -24,6 +24,31 @@
     "Member"
   ];
 
+  function makeParagraph(text) {
+    const p = document.createElement("p");
+    p.textContent = text;
+    return p;
+  }
+
+  function formatQuota(quotaData) {
+    const quota = quotaData || {};
+
+    if (quota.exempt === true) {
+      return "Game night quota: Exempt";
+    }
+
+    const target = Number(quota.monthly_target) || 0;
+    const completed = Number(quota.completed) || 0;
+
+    if (target <= 0) {
+      return "Game night quota: Not assigned";
+    }
+
+    const remaining = Math.max(0, target - completed);
+
+    return `Game nights: ${completed} / ${target} completed • ${remaining} remaining this month`;
+  }
+
   async function loadRoster() {
     roster.textContent = "Loading staff roster...";
 
@@ -44,32 +69,24 @@
       return;
     }
 
-    data.sort((a, b) =>
-      rankOrder.indexOf(a.rank) - rankOrder.indexOf(b.rank)
-    );
+    data.sort((a, b) => {
+      const aRank = rankOrder.indexOf(a.rank);
+      const bRank = rankOrder.indexOf(b.rank);
+
+      return (aRank < 0 ? 999 : aRank) -
+             (bRank < 0 ? 999 : bRank);
+    });
 
     data.forEach(member => {
       const card = document.createElement("article");
       card.className = "panel";
 
       const name = document.createElement("h4");
-      name.textContent = member.display_name;
+      name.textContent = member.display_name || "Unnamed Staff";
 
-      const username = document.createElement("p");
-      username.textContent = `@${member.username}`;
-
-      const rank = document.createElement("p");
-      rank.textContent = `Rank: ${member.rank}`;
-
-      const quota = document.createElement("p");
-      const quotaData = member.quota || {};
-      const quotaEntries = Object.entries(quotaData);
-
-      quota.textContent = quotaEntries.length
-        ? "Quota: " + quotaEntries
-            .map(([key, value]) => `${key}: ${value}`)
-            .join(" • ")
-        : "Quota: Not configured";
+      const username = makeParagraph(`@${member.username}`);
+      const rank = makeParagraph(`Rank: ${member.rank}`);
+      const quota = makeParagraph(formatQuota(member.quota));
 
       card.append(name, username, rank, quota);
       roster.appendChild(card);
