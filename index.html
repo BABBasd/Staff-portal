@@ -42,7 +42,32 @@
       <div id="staff-roster">
         <p class="muted">Loading staff roster...</p>
       </div>
+ <section class="panel" id="game-night-management" hidden>
+  <h3>Game Night Management</h3>
 
+  <form id="game-night-form">
+    <label>
+      Event name
+      <input id="game-night-name" required
+        placeholder="Enter event name">
+    </label>
+
+    <label>
+      Host
+      <select id="game-night-host" required>
+        <option value="">Select a host</option>
+      </select>
+    </label>
+
+    <label>
+      Event date
+      <input id="game-night-date" type="date" required>
+    </label>
+
+    <button type="submit">Record Game Night</button>
+    <p id="game-night-status" class="muted" role="status"></p>
+  </form>
+</section>
       <h3>Current punishments</h3>
       <div id="punishments">
         <p class="muted">No records loaded.</p>
